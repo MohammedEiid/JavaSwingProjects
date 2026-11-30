@@ -19,7 +19,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
-import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -144,20 +143,6 @@ public class UserBookRoomView extends javax.swing.JFrame {
         return new LocalDate[]{checkIn, checkOut};
     }
 
-    // a room is free if no BOOKED reservation of it overlaps the dates (a stay may start on the day another ends)
-    private boolean isRoomAvailable(Long roomId, LocalDate checkIn, LocalDate checkOut, List<Reservation> reservations) {
-
-        for (Reservation r : reservations) {
-            if (r.getRoomId().equals(roomId)
-                    && r.getStatus() == ReservationStatus.BOOKED
-                    && r.getCheckIn().isBefore(checkOut)
-                    && r.getCheckOut().isAfter(checkIn)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private void searchRooms() {
 
         String[] list = {"SL", "Room Number", "Category", "Price Per Night", "Nights", "Total Price"};
@@ -179,19 +164,8 @@ public class UserBookRoomView extends javax.swing.JFrame {
         long nights = ChronoUnit.DAYS.between(dates[0], dates[1]);
         String category = cmbCategory.getSelectedItem() == null ? "All" : cmbCategory.getSelectedItem().toString();
 
-        List<Reservation> reservations = reservationDao.findAll();
-
-        for (Room room : roomDao.findAll()) {
-
-            if (!room.getActive()) {
-                continue;
-            }
-            if (!category.equals("All") && !room.getCategory().name().equals(category)) {
-                continue;
-            }
-            if (!isRoomAvailable(room.getId(), dates[0], dates[1], reservations)) {
-                continue;
-            }
+        // the database returns only the active rooms that are free for these dates
+        for (Room room : roomDao.findAvailable(dates[0], dates[1], category.equals("All") ? null : category)) {
 
             double total = Math.round(nights * room.getPricePerNight() * 100) / 100.0;
             model.addRow(new Object[]{room.getId(), room.getRoomNumber(), room.getCategory(), room.getPricePerNight(), nights, total});
@@ -224,12 +198,6 @@ public class UserBookRoomView extends javax.swing.JFrame {
             return;
         }
 
-        if (!isRoomAvailable(roomId, dates[0], dates[1], reservationDao.findAll())) {
-            JOptionPane.showMessageDialog(this, "This room was just booked for these dates. Please search again");
-            searchRooms();
-            return;
-        }
-
         long nights = ChronoUnit.DAYS.between(dates[0], dates[1]);
         double total = Math.round(nights * room.getPricePerNight() * 100) / 100.0;
 
@@ -254,7 +222,13 @@ public class UserBookRoomView extends javax.swing.JFrame {
         reservation.setStatus(ReservationStatus.BOOKED);
         reservation.setCreatedAt(LocalDateTime.now());
 
-        reservationDao.save(reservation);
+        // the availability check and the save happen together in the database,
+        // so two users cannot book the same room for the same dates
+        if (!reservationDao.saveIfAvailable(reservation)) {
+            JOptionPane.showMessageDialog(this, "This room was just booked for these dates. Please search again");
+            searchRooms();
+            return;
+        }
 
         JOptionPane.showMessageDialog(this, "Room booked. Reservation number: " + reservation.getId()
                 + "\nTotal: " + total + "\nOpen Make Payment from the dashboard to pay for it");
