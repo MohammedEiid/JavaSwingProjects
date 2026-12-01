@@ -126,6 +126,62 @@ public class PaymentDao {
         }
     }
 
+    /**
+     * Saves the payment ONLY if the reservation is still BOOKED and has no payment yet.
+     * The check and the insert are one step ("begin immediate" locks the database file first),
+     * so two clicks or two windows cannot charge the same reservation twice.
+     *
+     * @return true if the payment was saved, false if it was refused (already paid, cancelled) or on error
+     */
+    public boolean saveIfNotPaid(Payment e) {
+
+        String check = "select count(*) from reservations r where r.id = ? and r.status = 'BOOKED'"
+                + " and not exists (select 1 from payments p where p.reservationId = r.id)";
+        String insert = "insert into payments (reservationId, amount, method, reference, paidAt) values (?, ?, ?, ?, ?)";
+
+        try (Connection con = db.getCon(); Statement st = con.createStatement()) {
+
+            st.execute("begin immediate");
+            boolean saved = false;
+
+            try {
+                try (PreparedStatement chk = con.prepareStatement(check)) {
+                    chk.setLong(1, e.getReservationId());
+                    try (ResultSet r = chk.executeQuery()) {
+                        saved = r.next() && r.getInt(1) == 1;
+                    }
+                }
+
+                if (saved) {
+                    try (PreparedStatement ins = con.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
+                        ins.setLong(1, e.getReservationId());
+                        ins.setDouble(2, e.getAmount());
+                        ins.setString(3, e.getMethod().name());
+                        ins.setString(4, e.getReference());
+                        ins.setString(5, (e.getPaidAt() == null ? LocalDateTime.now() : e.getPaidAt()).toString());
+                        ins.executeUpdate();
+                        try (ResultSet keys = ins.getGeneratedKeys()) {
+                            if (keys.next()) {
+                                e.setId(keys.getLong(1));
+                            }
+                        }
+                    }
+                }
+
+                st.execute("commit");
+                return saved;
+
+            } catch (SQLException | RuntimeException ex) {
+                st.execute("rollback");
+                throw ex;
+            }
+
+        } catch (SQLException ex) {
+            Logger.getLogger(PaymentDao.class.getName()).log(Level.SEVERE, null, ex);
+            return false;
+        }
+    }
+
     public Payment findById(Long id) {
 
         sql = "select * from payments where id = ?";
