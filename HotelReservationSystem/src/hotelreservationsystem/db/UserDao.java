@@ -5,6 +5,7 @@
 package hotelreservationsystem.db;
 
 import hotelreservationsystem.models.User;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,16 +35,15 @@ public class UserDao {
             + " fullName text not null default '',"
             + " isAdmin integer not null default 0)";
 
-    public void createTable() {
+    public void createTable() throws SQLException {
+        Connection connection = db.getCon();
+        if (connection == null) {
+            throw new SQLException("Could not open the SQLite database connection for the users table.");
+        }
 
-        try {
-            ps = db.getCon().prepareStatement(CREATE_TABLE);
-            ps.execute();
-
-            ps.getConnection().close();
-            ps.close();
-        } catch (SQLException ex) {
-            Logger.getLogger(UserDao.class.getName()).log(Level.SEVERE, null, ex);
+        try (Connection managedConnection = connection;
+                Statement statement = managedConnection.createStatement()) {
+            statement.execute(CREATE_TABLE);
         }
     }
 

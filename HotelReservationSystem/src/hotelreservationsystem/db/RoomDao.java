@@ -6,6 +6,7 @@ package hotelreservationsystem.db;
 
 import hotelreservationsystem.models.Room;
 import hotelreservationsystem.models.RoomCategory;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,16 +36,15 @@ public class RoomDao {
             + " pricePerNight real not null,"
             + " active integer not null default 1)";
 
-    public void createTable() {
+    public void createTable() throws SQLException {
+        Connection connection = db.getCon();
+        if (connection == null) {
+            throw new SQLException("Could not open the SQLite database connection for the rooms table.");
+        }
 
-        try {
-            ps = db.getCon().prepareStatement(CREATE_TABLE);
-            ps.execute();
-
-            ps.getConnection().close();
-            ps.close();
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDao.class.getName()).log(Level.SEVERE, null, ex);
+        try (Connection managedConnection = connection;
+                Statement statement = managedConnection.createStatement()) {
+            statement.execute(CREATE_TABLE);
         }
     }
 

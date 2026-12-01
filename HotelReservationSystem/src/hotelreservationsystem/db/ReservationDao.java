@@ -6,6 +6,7 @@ package hotelreservationsystem.db;
 
 import hotelreservationsystem.models.Reservation;
 import hotelreservationsystem.models.ReservationStatus;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -40,16 +41,15 @@ public class ReservationDao {
             + " status text not null,"
             + " createdAt text not null)";
 
-    public void createTable() {
+    public void createTable() throws SQLException {
+        Connection connection = db.getCon();
+        if (connection == null) {
+            throw new SQLException("Could not open the SQLite database connection for the reservations table.");
+        }
 
-        try {
-            ps = db.getCon().prepareStatement(CREATE_TABLE);
-            ps.execute();
-
-            ps.getConnection().close();
-            ps.close();
-        } catch (SQLException ex) {
-            Logger.getLogger(ReservationDao.class.getName()).log(Level.SEVERE, null, ex);
+        try (Connection managedConnection = connection;
+                Statement statement = managedConnection.createStatement()) {
+            statement.execute(CREATE_TABLE);
         }
     }
 
