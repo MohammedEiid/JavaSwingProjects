@@ -46,12 +46,17 @@ public class ReservationDao {
         return reservation;
     }
 
-    public void createTable() {
-        try (Connection con = db.getCon(); PreparedStatement ps = con.prepareStatement(CREATE_TABLE)) {
-            ps.execute();
-        } catch (SQLException ex) {
-            LOG.log(Level.SEVERE, null, ex);
+    public void createTable() throws SQLException {
+        Connection connection = db.getCon();
+        if (connection == null) {
+            throw new SQLException("Could not open the SQLite database connection for the reservations table.");
         }
+
+        try (Connection managedConnection = connection;
+                Statement statement = managedConnection.createStatement()) {
+            statement.execute(CREATE_TABLE);
+        }
+    }        }
     }
 
     public int countAll() {

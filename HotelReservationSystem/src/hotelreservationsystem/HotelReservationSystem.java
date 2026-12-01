@@ -1,54 +1,44 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
- */
 package hotelreservationsystem;
 
-import hotelreservationsystem.db.DataBase;
 import hotelreservationsystem.db.PaymentDao;
 import hotelreservationsystem.db.ReservationDao;
 import hotelreservationsystem.db.RoomDao;
 import hotelreservationsystem.db.UserDao;
-import hotelreservationsystem.models.User;
 import hotelreservationsystem.views.LoginView;
+import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.JOptionPane;
 
-/**
- *
- * @author Administrator
- */
+/** Application entry point. */
 public class HotelReservationSystem {
 
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String[] args) {
-        // TODO code application logic here
-//        DataBase db = new DataBase();
-//        db.getCon();
-//
-//        PaymentDao pd = new PaymentDao();
-//        pd.createTable();
-//        ReservationDao rd = new ReservationDao();
-//        rd.createTable();
-//
-//        RoomDao roomDao = new RoomDao();
-//        roomDao.createTable();
-//
-        UserDao ud = new UserDao();
-//        ud.createTable();
-//
-//        User admin = new User();
-//        admin.setFullName("Admin");
-//        admin.setUserName("admin");
-//        admin.setPassword("1234");
-//        admin.setIsAdmin(Boolean.TRUE);
-//        ud.save(admin);
+    private static final Logger LOGGER = Logger.getLogger(HotelReservationSystem.class.getName());
 
-//        User adminFound=ud.findById(1L);
-//        System.out.println("Name  :"+ adminFound.getFullName() +" Password : "+adminFound.getPassword());
-        LoginView lv = new LoginView();
-        lv.setVisible(true);
-        
+    public static void main(String[] args) {
+        try {
+            initializeDatabase();
+        } catch (SQLException ex) {
+            LOGGER.log(Level.SEVERE,
+                    "Database initialization failed. Application startup was aborted.", ex);
+            JOptionPane.showMessageDialog(null,
+                    "The application database could not be initialized.\n"
+                    + "Startup has been stopped to protect existing data.\n\n"
+                    + ex.getMessage(),
+                    "Database Initialization Error",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        LoginView loginView = new LoginView();
+        loginView.setVisible(true);
     }
-    
+
+    /** Creates all application tables using the existing DAO/database connection path. */
+    static void initializeDatabase() throws SQLException {
+        new UserDao().createTable();
+        new RoomDao().createTable();
+        new ReservationDao().createTable();
+        new PaymentDao().createTable();
+    }
 }
