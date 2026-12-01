@@ -11,12 +11,21 @@ import hotelreservationsystem.views.users.UserBookRoomView;
 import hotelreservationsystem.views.users.UserCancelReservationView;
 import hotelreservationsystem.views.users.UserMakePaymentView;
 import hotelreservationsystem.views.users.UserReservationHistoryView;
+import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 
 /**
  *
  * @author Administrator
  */
 public class UserDashboard extends javax.swing.JFrame {
+
+    private static final Logger LOGGER = Logger.getLogger(UserDashboard.class.getName());
     
     private User user;
     
@@ -28,13 +37,36 @@ public class UserDashboard extends javax.swing.JFrame {
      */
     public UserDashboard() {
         initComponents();
+        installSearchMenu();
     }
     
     public UserDashboard(User user) {
         initComponents();
+        installSearchMenu();
         this.user = user;
        
         txtTotalUserReservations.setText("" + reservationDao.countByUserId(user.getId()));
+    }
+
+    private void installSearchMenu() {
+        JMenuBar menuBar = new JMenuBar();
+        JMenu exploreMenu = new JMenu("Explore");
+        JMenuItem cityHotelSearch = new JMenuItem("Cities, Hotels & Attractions");
+        cityHotelSearch.addActionListener(event -> openCityHotelSearch());
+        exploreMenu.add(cityHotelSearch);
+        menuBar.add(exploreMenu);
+        setJMenuBar(menuBar);
+    }
+
+    private void openCityHotelSearch() {
+        try {
+            new CityHotelEventSearchView().setVisible(true);
+        } catch (SQLException ex) {
+            LOGGER.log(Level.SEVERE, "Unable to open city and hotel search", ex);
+            JOptionPane.showMessageDialog(this,
+                    "City and hotel search could not be opened.\n" + ex.getMessage(),
+                    "Search Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /**
