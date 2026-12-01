@@ -144,7 +144,11 @@ public class AdminReservationView extends javax.swing.JFrame {
             Room room = roomDao.findById(r.getRoomId());
             Payment payment = paymentDao.findByReservationId(r.getId());
 
-            model.addRow(new Object[]{r.getId(), user.getUserName(), room.getRoomNumber(), r.getCheckIn(), r.getCheckOut(),
+                        // the user or the room may be missing, do not crash the whole table
+            String userName = user == null ? "(unknown)" : user.getUserName();
+            String roomNumber = room == null ? "(unknown)" : room.getRoomNumber();
+
+            model.addRow(new Object[]{r.getId(), userName, roomNumber, r.getCheckIn(), r.getCheckOut(),
                 r.getTotalPrice(), r.getStatus(), payment == null ? "Not Paid" : "Paid"});
         }
 
