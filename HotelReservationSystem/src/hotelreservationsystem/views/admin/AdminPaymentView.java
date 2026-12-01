@@ -8,6 +8,8 @@ import hotelreservationsystem.db.PaymentDao;
 import hotelreservationsystem.db.ReservationDao;
 import hotelreservationsystem.db.UserDao;
 import hotelreservationsystem.models.Payment;
+import hotelreservationsystem.models.Reservation;
+import hotelreservationsystem.models.User;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
@@ -132,8 +134,13 @@ public class AdminPaymentView extends javax.swing.JFrame {
 
         List<Payment> pList = paymentDao.findAll();
 
-        for (Payment p : pList) {
-            model.addRow(new Object[]{p.getId(), p.getReservationId(),userDao.findById(reservationDao.findById(p.getReservationId()).getUserId()).getUserName(), p.getAmount(), p.getMethod(), p.getReference(),
+         for (Payment p : pList) {
+            // a payment may point to a reservation or user that no longer exists, do not crash the whole table
+            Reservation reservation = reservationDao.findById(p.getReservationId());
+            User payer = reservation == null ? null : userDao.findById(reservation.getUserId());
+            String userName = payer == null ? "(unknown)" : payer.getUserName();
+
+            model.addRow(new Object[]{p.getId(), p.getReservationId(), userName, p.getAmount(), p.getMethod(), p.getReference(),
                 p.getPaidAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))});
         }
 
