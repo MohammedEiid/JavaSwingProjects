@@ -214,8 +214,9 @@ public class AdminRoomView extends javax.swing.JFrame {
             return;
         }
 
-        if (price <= 0) {
-            JOptionPane.showMessageDialog(null, "Price must be more than 0");
+        // NaN and Infinity are accepted by Double.valueOf and pass "price <= 0", so check them too
+        if (price.isNaN() || price.isInfinite() || price <= 0) {
+            JOptionPane.showMessageDialog(null, "Price must be a real number more than 0");
             return;
         }
 
@@ -269,8 +270,9 @@ public class AdminRoomView extends javax.swing.JFrame {
             return;
         }
 
-        if (price <= 0) {
-            JOptionPane.showMessageDialog(null, "Price must be more than 0");
+        // NaN and Infinity are accepted by Double.valueOf and pass "price <= 0", so check them too
+        if (price.isNaN() || price.isInfinite() || price <= 0) {
+            JOptionPane.showMessageDialog(null, "Price must be a real number more than 0");
             return;
         }
 
