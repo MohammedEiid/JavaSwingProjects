@@ -18,6 +18,8 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 /**
  *
@@ -44,8 +46,13 @@ public class UserDashboard extends javax.swing.JFrame {
         initComponents();
         installSearchMenu();
         this.user = user;
-       
-        txtTotalUserReservations.setText("" + reservationDao.countByUserId(user.getId()));
+        refreshReservationCount();
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowActivated(WindowEvent e) {
+                refreshReservationCount();
+            }
+        });
     }
 
     private void installSearchMenu() {
@@ -267,6 +274,10 @@ public class UserDashboard extends javax.swing.JFrame {
             }
         });
     }
+    private void refreshReservationCount() {
+    int total = reservationDao.countByUserId(user.getId());
+    txtTotalUserReservations.setText(String.valueOf(total));
+}
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAllReservations;
@@ -277,5 +288,6 @@ public class UserDashboard extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JTextField txtTotalUserReservations;
+  
     // End of variables declaration//GEN-END:variables
 }
