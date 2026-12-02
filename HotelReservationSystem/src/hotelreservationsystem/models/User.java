@@ -11,7 +11,6 @@ package hotelreservationsystem.models;
 public class User {
     private Long id;
     private String userName;
-    private String password;
     private String fullName;
     
     private Boolean isAdmin=false;
@@ -30,14 +29,6 @@ public class User {
 
     public void setUserName(String userName) {
         this.userName = userName;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public String getFullName() {

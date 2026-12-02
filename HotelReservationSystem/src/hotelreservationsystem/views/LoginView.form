@@ -112,7 +112,7 @@
     </Component>
     <Component class="javax.swing.JTextField" name="txtUserName">
     </Component>
-    <Component class="javax.swing.JTextField" name="txtPassword">
+    <Component class="javax.swing.JPasswordField" name="txtPassword">
     </Component>
     <Component class="javax.swing.JButton" name="btnLogin">
       <Properties>
@@ -130,7 +130,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel4">
       <Properties>
-        <Property name="text" type="java.lang.String" value="User Name: admin ,  password : 1234"/>
+        <Property name="text" type="java.lang.String" value=""/>
       </Properties>
     </Component>
   </SubComponents>

@@ -6,6 +6,7 @@ package hotelreservationsystem.views.admin;
 
 import hotelreservationsystem.db.UserDao;
 import hotelreservationsystem.models.User;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -41,7 +42,7 @@ public class AdminUserView extends javax.swing.JFrame {
         jLabel2 = new javax.swing.JLabel();
         txtUserName = new javax.swing.JTextField();
         jLabel3 = new javax.swing.JLabel();
-        txtPassword = new javax.swing.JTextField();
+        txtPassword = new javax.swing.JPasswordField();
         jLabel4 = new javax.swing.JLabel();
         txtFullName = new javax.swing.JTextField();
         jLabel5 = new javax.swing.JLabel();
@@ -61,6 +62,7 @@ public class AdminUserView extends javax.swing.JFrame {
         jLabel2.setText("User Name");
 
         jLabel3.setText("Password");
+        txtPassword.setToolTipText("Required for new users; leave blank during update to keep the current password.");
 
         jLabel4.setText("Full Name");
 
@@ -192,34 +194,37 @@ public class AdminUserView extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSaveMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_btnSaveMouseClicked
-        // TODO add your handling code here:
-
         String userName = txtUserName.getText().trim().toLowerCase();
-        String password = txtPassword.getText().trim();
         String fullName = txtFullName.getText().trim();
+        char[] password = txtPassword.getPassword();
 
-        if (userName.isEmpty() || password.isEmpty() || fullName.isEmpty()) {
-            JOptionPane.showMessageDialog(null, "Give User Name, Password and Full Name");
-            return;
+        try {
+            if (userName.isEmpty() || password.length == 0 || fullName.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Give User Name, Password and Full Name");
+                return;
+            }
+
+            if (userDao.findByUserName(userName) != null) {
+                JOptionPane.showMessageDialog(this, "User Name Already exists");
+                return;
+            }
+
+            User user = new User();
+            user.setUserName(userName);
+            user.setFullName(fullName);
+            user.setIsAdmin(false);
+
+            if (!userDao.save(user, password)) {
+                JOptionPane.showMessageDialog(this, "The user could not be saved.", "Save Error",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            showUsers();
+            clearData();
+        } finally {
+            Arrays.fill(password, '\0');
+            txtPassword.setText("");
         }
-
-        if (userDao.findByUserName(userName) != null) {
-            JOptionPane.showMessageDialog(null, "User Name Already exists");
-            return;
-        }
-
-        User user = new User();
-
-        user.setUserName(userName);
-        user.setPassword(password);
-        user.setFullName(fullName);
-        user.setIsAdmin(false);
-
-        userDao.save(user);
-
-        showUsers();
-        clearData();
-
 
     }//GEN-LAST:event_btnSaveMouseClicked
 
@@ -234,43 +239,48 @@ public class AdminUserView extends javax.swing.JFrame {
 
         String id = txtUserId.getText().trim();
         String userName = txtUserName.getText().trim().toLowerCase();
-        String password = txtPassword.getText().trim();
         String fullName = txtFullName.getText().trim();
+        char[] password = txtPassword.getPassword();
 
-        if (id.isEmpty()) {
-            JOptionPane.showMessageDialog(null, "Select a user from the table first");
-            return;
+        try {
+            if (id.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Select a user from the table first");
+                return;
+            }
+
+            if (userName.isEmpty() || fullName.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Give User Name and Full Name");
+                return;
+            }
+
+            User user = userDao.findById(Long.valueOf(id));
+
+            if (user == null) {
+                JOptionPane.showMessageDialog(this, "User not found");
+                return;
+            }
+
+            User sameName = userDao.findByUserName(userName);
+
+            if (sameName != null && !sameName.getId().equals(user.getId())) {
+                JOptionPane.showMessageDialog(this, "User Name Already exists");
+                return;
+            }
+
+            user.setUserName(userName);
+            user.setFullName(fullName);
+
+            if (!userDao.update(user, password)) {
+                JOptionPane.showMessageDialog(this, "The user could not be updated.", "Update Error",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            showUsers();
+            clearData();
+        } finally {
+            Arrays.fill(password, '\0');
+            txtPassword.setText("");
         }
-
-        if (userName.isEmpty() || password.isEmpty() || fullName.isEmpty()) {
-            JOptionPane.showMessageDialog(null, "Give User Name, Password and Full Name");
-            return;
-        }
-
-        // load the user from the database, so isAdmin (not shown on screen) is kept
-        User user = userDao.findById(Long.valueOf(id));
-
-        if (user == null) {
-            JOptionPane.showMessageDialog(null, "User not found");
-            return;
-        }
-
-        // the name may only belong to this same user
-        User sameName = userDao.findByUserName(userName);
-
-        if (sameName != null && !sameName.getId().equals(user.getId())) {
-            JOptionPane.showMessageDialog(null, "User Name Already exists");
-            return;
-        }
-
-        user.setUserName(userName);
-        user.setPassword(password);
-        user.setFullName(fullName);
-
-        userDao.update(user);
-
-        showUsers();
-        clearData();
 
     }//GEN-LAST:event_btnUpdateMouseClicked
 
@@ -284,12 +294,11 @@ public class AdminUserView extends javax.swing.JFrame {
             String id = tblShowUsers.getModel().getValueAt(row, 0).toString();
             String userName = tblShowUsers.getModel().getValueAt(row, 1).toString();
             String fullName = tblShowUsers.getModel().getValueAt(row, 2).toString();
-            String password = tblShowUsers.getModel().getValueAt(row, 3).toString();
+            txtPassword.setText("");
 
             txtUserId.setText(id);
             txtUserName.setText(userName);
             txtFullName.setText(fullName);
-            txtPassword.setText(password);
         }
 
 
@@ -297,13 +306,14 @@ public class AdminUserView extends javax.swing.JFrame {
 
     private void showUsers() {
 
-        String[] list = {"SL", "User Name", "Full Name", "Password"};
+        String[] list = {"ID", "User Name", "Full Name", "Role"};
         DefaultTableModel model = new DefaultTableModel();
         model.setColumnIdentifiers(list);
         tblShowUsers.setModel(model);
         List<User> sList = userDao.findAll();
         for (User u : sList) {
-            model.addRow(new Object[]{u.getId(), u.getUserName(), u.getFullName(), u.getPassword()});
+            model.addRow(new Object[]{u.getId(), u.getUserName(), u.getFullName(),
+                Boolean.TRUE.equals(u.getIsAdmin()) ? "Admin" : "User"});
         }
 
     }
@@ -365,7 +375,7 @@ public class AdminUserView extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable tblShowUsers;
     private javax.swing.JTextField txtFullName;
-    private javax.swing.JTextField txtPassword;
+    private javax.swing.JPasswordField txtPassword;
     private javax.swing.JTextField txtUserId;
     private javax.swing.JTextField txtUserName;
     // End of variables declaration//GEN-END:variables

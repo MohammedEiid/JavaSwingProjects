@@ -6,6 +6,7 @@ package hotelreservationsystem.views;
 
 import hotelreservationsystem.db.UserDao;
 import hotelreservationsystem.models.User;
+import java.util.Arrays;
 import javax.swing.JOptionPane;
 
 /**
@@ -36,7 +37,7 @@ public class LoginView extends javax.swing.JFrame {
         jLabel2 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
         txtUserName = new javax.swing.JTextField();
-        txtPassword = new javax.swing.JTextField();
+        txtPassword = new javax.swing.JPasswordField();
         btnLogin = new javax.swing.JButton();
         jLabel4 = new javax.swing.JLabel();
 
@@ -63,7 +64,7 @@ public class LoginView extends javax.swing.JFrame {
             }
         });
 
-        jLabel4.setText("User Name: admin ,  password : 1234");
+        jLabel4.setText("");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -121,43 +122,35 @@ public class LoginView extends javax.swing.JFrame {
         // TODO add your handling code here:
 
         String userName = txtUserName.getText().trim().toLowerCase();
-        String password = txtPassword.getText().trim();
+        char[] password = txtPassword.getPassword();
 
-        if (userName.isEmpty() || password.isEmpty()) {
+        if (userName.isEmpty() || password.length == 0) {
+            Arrays.fill(password, '\0');
             JOptionPane.showMessageDialog(null, "Invalid Input");
             return;
         }
 
-        User user = userDao.findByUserName(userName);
+        User user;
+        try {
+            user = userDao.authenticate(userName, password);
+        } finally {
+            Arrays.fill(password, '\0');
+            txtPassword.setText("");
+        }
 
         if (user == null) {
             JOptionPane.showMessageDialog(null, "Invalid User Name or Password");
             return;
-        } else {
-            if (password.equals(user.getPassword())) {
-
-                if (Boolean.TRUE.equals(user.getIsAdmin())) {
-                    AdminDashboard ad = new AdminDashboard();
-                    ad.setVisible(true);
-
-                } else {
-
-                    UserDashboard ud = new UserDashboard(user);
-
-                    ud.setVisible(true);
-
-                }
-
-                this.dispose();
-
-            } else {
-                JOptionPane.showMessageDialog(null, "Invalid User Name or Password");
-                return;
-
-            }
-
         }
 
+        if (Boolean.TRUE.equals(user.getIsAdmin())) {
+            AdminDashboard dashboard = new AdminDashboard();
+            dashboard.setVisible(true);
+        } else {
+            UserDashboard dashboard = new UserDashboard(user);
+            dashboard.setVisible(true);
+        }
+        this.dispose();
 
     }//GEN-LAST:event_btnLoginMouseClicked
 
@@ -202,7 +195,7 @@ public class LoginView extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
-    private javax.swing.JTextField txtPassword;
+    private javax.swing.JPasswordField txtPassword;
     private javax.swing.JTextField txtUserName;
     // End of variables declaration//GEN-END:variables
 }

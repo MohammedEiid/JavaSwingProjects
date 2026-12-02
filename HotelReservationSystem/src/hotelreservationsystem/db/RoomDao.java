@@ -7,6 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -112,6 +113,32 @@ public class RoomDao {
             }
         } catch (SQLException ex) {
             LOG.log(Level.SEVERE, null, ex);
+        }
+        return rooms;
+    }
+
+    /** Returns active rooms with no overlapping, non-cancelled reservation. */
+    public List<Room> findAvailable(LocalDate checkIn, LocalDate checkOut, String category) {
+        List<Room> rooms = new ArrayList<>();
+        if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn)) {
+            return rooms;
+        }
+        String sql = "SELECT r.* FROM rooms r WHERE r.active = 1 "
+                + "AND (? IS NULL OR r.category = ?) "
+                + "AND NOT EXISTS (SELECT 1 FROM reservations b WHERE b.roomId = r.id "
+                + "AND b.status <> 'CANCELLED' AND b.checkIn < ? AND b.checkOut > ?) ORDER BY r.id";
+        try (Connection con = db.getCon(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, category);
+            ps.setString(2, category);
+            ps.setString(3, checkOut.toString());
+            ps.setString(4, checkIn.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rooms.add(map(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOG.log(Level.SEVERE, "Unable to find available rooms", ex);
         }
         return rooms;
     }
