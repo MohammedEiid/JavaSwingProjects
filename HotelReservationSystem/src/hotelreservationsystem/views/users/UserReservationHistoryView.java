@@ -25,6 +25,13 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JComboBox;
+import javax.swing.JPanel;
+import javax.swing.RowFilter;
+import javax.swing.table.TableRowSorter;
 
 /**
  *
@@ -40,6 +47,10 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
 
     JTable tblHistory = new JTable();
     JTextArea txtDetails = new JTextArea();
+    JComboBox<String> cmbStatusFilter = new JComboBox<>(new String[]{"All", "BOOKED", "CANCELLED"});
+    JComboBox<String> cmbPaymentFilter = new JComboBox<>(new String[]{"All", "Paid", "Not Paid"});
+    private TableRowSorter<DefaultTableModel> sorter;
+    private boolean hasReservations;
 
     public UserReservationHistoryView(User user) {
         this.user = user;
@@ -54,7 +65,15 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
         setSize(900, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        cmbStatusFilter.addActionListener(e -> applyFilters());
+        cmbPaymentFilter.addActionListener(e -> applyFilters());
 
+        JPanel topPanel = new JPanel(new BorderLayout(0, 6));
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filterPanel.add(new JLabel("Status:"));
+        filterPanel.add(cmbStatusFilter);
+        filterPanel.add(new JLabel("Payment:"));
+        filterPanel.add(cmbPaymentFilter);
         JLabel title = new JLabel("All your reservations. Select one to see its full details", SwingConstants.CENTER);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
         title.setBorder(new EmptyBorder(10, 0, 0, 0));
@@ -70,7 +89,10 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
         detailsScroll.setPreferredSize(new Dimension(100, 220));
 
         getContentPane().setLayout(new BorderLayout(6, 6));
-        getContentPane().add(title, BorderLayout.NORTH);
+        topPanel = new JPanel(new BorderLayout(0, 4));
+        topPanel.add(title, BorderLayout.NORTH);
+        topPanel.add(filterPanel, BorderLayout.SOUTH);
+        getContentPane().add(topPanel, BorderLayout.NORTH);
         getContentPane().add(new JScrollPane(tblHistory), BorderLayout.CENTER);
         getContentPane().add(detailsScroll, BorderLayout.SOUTH);
 
@@ -79,7 +101,6 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
                 showDetails();
             }
         });
-
         // when the user comes back from another window the list is reloaded
         addWindowFocusListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -100,9 +121,11 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
         };
         model.setColumnIdentifiers(list);
         tblHistory.setModel(model);
-
+        sorter = new TableRowSorter<>(model);
+        tblHistory.setRowSorter(sorter);
         // newest first
         List<Reservation> rList = reservationDao.findByUserId(user.getId());
+        hasReservations = !rList.isEmpty();
 
         for (Reservation r : rList) {
 
@@ -113,10 +136,40 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
             model.addRow(new Object[]{r.getId(), room.getRoomNumber(), room.getCategory(), r.getCheckIn(), r.getCheckOut(),
                 nights, r.getTotalPrice(), r.getStatus(), payment});
         }
-
-        txtDetails.setText(rList.isEmpty() ? "You have no reservations yet." : "Select a reservation from the table.");
+        applyFilters();
     }
 
+    private void applyFilters() {
+        if (sorter == null) {
+            return;
+        }
+
+        String selectedStatus = (String) cmbStatusFilter.getSelectedItem();
+        String selectedPayment = (String) cmbPaymentFilter.getSelectedItem();
+
+        List<RowFilter<Object, Object>> filters = new ArrayList<>();
+
+        if (selectedStatus != null && !"All".equals(selectedStatus)) {
+            filters.add(RowFilter.regexFilter("^" + selectedStatus + "$", 7));
+        }
+
+        if (selectedPayment != null && !"All".equals(selectedPayment)) {
+            filters.add(RowFilter.regexFilter("^" + selectedPayment + "$", 8));
+        }
+
+        if (filters.isEmpty()) {
+            sorter.setRowFilter(null);
+        } else {
+            sorter.setRowFilter(RowFilter.andFilter(filters));
+        }
+
+        tblHistory.clearSelection();
+        if (tblHistory.getRowCount() == 0) {
+            txtDetails.setText(hasReservations ? "No matching reservations found." : "You have no reservations yet.");
+        } else {
+            txtDetails.setText("Select a reservation from the table.");
+        }
+    }
     // the booking details view: everything about the selected reservation
     private void showDetails() {
 
@@ -124,8 +177,8 @@ public class UserReservationHistoryView extends javax.swing.JFrame {
         if (row < 0) {
             return;
         }
-
-        Long reservationId = Long.valueOf(tblHistory.getModel().getValueAt(row, 0).toString());
+        int modelRow = tblHistory.convertRowIndexToModel(row);
+        Long reservationId = Long.valueOf(tblHistory.getModel().getValueAt(modelRow, 0).toString());
 
         Reservation r = reservationDao.findById(reservationId);
         if (r == null) {
